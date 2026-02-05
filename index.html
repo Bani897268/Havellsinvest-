@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Havells Invest – Referral Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Poppins', sans-serif; background: #eef2f7; margin:0; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  .container { background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); width:100%; max-width:420px; }
+  h2 { text-align:center; color:#333; margin-bottom:20px; }
+  input { width:100%; padding:12px; margin:8px 0; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+  button { width:100%; padding:12px; margin-top:10px; background:#4caf50; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:16px; transition:0.3s; }
+  button:hover { background:#45a049; }
+  .toggle { text-align:center; margin-top:12px; color:#555; cursor:pointer; font-size:14px; }
+  .referral { margin-top:20px; background:#e8f5e9; padding:15px; border-radius:8px; font-size:14px; line-height:1.5; }
+  .referral p { margin:5px 0; }
+</style>
+</head>
+<body>
+
+<div class="container" id="authContainer">
+  <h2 id="formTitle">Havells Invest – Register</h2>
+  <div id="registerForm">
+    <input type="text" id="regName" placeholder="Full Name">
+    <input type="text" id="regMobile" placeholder="Mobile Number">
+    <input type="email" id="regEmail" placeholder="Email Address">
+    <input type="password" id="regPassword" placeholder="Password">
+    <input type="text" id="regRef" placeholder="Referral Code (optional)">
+    <button onclick="registerUser()">Register</button>
+    <div class="toggle" onclick="toggleForm()">Already have an account? Login</div>
+  </div>
+
+  <div id="loginForm" style="display:none;">
+    <input type="text" id="loginUser" placeholder="Email or Mobile">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="loginUser()">Login</button>
+    <div class="toggle" onclick="toggleForm()">Don't have an account? Register</div>
+  </div>
+
+  <div id="dashboard" style="display:none;">
+    <h2>Welcome, <span id="userName"></span></h2>
+    <div class="referral">
+      <p><strong>Havells Invest Referral Link:</strong></p>
+      <p id="refLink"></p>
+      <p><strong>Level A Referrals (20%):</strong> <span id="levelA">0</span></p>
+      <p><strong>Level B Referrals (5%):</strong> <span id="levelB">0</span></p>
+    </div>
+    <button onclick="logoutUser()">Logout</button>
+  </div>
+</div>
+
+<script>
+// Load users from localStorage
+let users = JSON.parse(localStorage.getItem('users') || '[]');
+let currentUser = null;
+
+function saveUsers() { localStorage.setItem('users', JSON.stringify(users)); }
+
+function toggleForm() {
+  const reg = document.getElementById('registerForm');
+  const log = document.getElementById('loginForm');
+  const title = document.getElementById('formTitle');
+  if(reg.style.display === 'none') {
+    reg.style.display = 'block'; log.style.display='none'; title.innerText='Havells Invest – Register';
+  } else {
+    reg.style.display='none'; log.style.display='block'; title.innerText='Havells Invest – Login';
+  }
+}
+
+function registerUser() {
+  const name = document.getElementById('regName').value;
+  const mobile = document.getElementById('regMobile').value;
+  const email = document.getElementById('regEmail').value;
+  const password = document.getElementById('regPassword').value;
+  const refCode = document.getElementById('regRef').value;
+
+  if(!name||!mobile||!email||!password){ alert('Fill all fields'); return; }
+  if(users.some(u=>u.email===email||u.mobile===mobile)){ alert('User already exists'); return; }
+
+  const user = { id: Date.now(), name, mobile, email, password, refBy: refCode, referrals: [] };
+  users.push(user);
+
+  // Handle Level A
+  if(refCode) {
+    const levelAUser = users.find(u => u.id.toString() === refCode || u.email === refCode || u.mobile === refCode);
+    if(levelAUser) {
+      levelAUser.referrals.push({ user: user.id, level:'A', commission:20 });
+      // Handle Level B (referrer of A)
+      if(levelAUser.refBy) {
+        const levelBUser = users.find(u => u.id.toString() === levelAUser.refBy);
+        if(levelBUser) {
+          levelBUser.referrals.push({ user: user.id, level:'B', commission:5 });
+        }
+      }
+    }
+  }
+
+  saveUsers();
+  alert('Registration successful!');
+  toggleForm();
+}
+
+function loginUser() {
+  const userInput = document.getElementById('loginUser').value;
+  const password = document.getElementById('loginPass').value;
+  const user = users.find(u => (u.email===userInput||u.mobile===userInput) && u.password===password);
+  if(!user){ alert('Invalid credentials'); return; }
+  currentUser = user;
+  showDashboard();
+}
+
+function showDashboard() {
+  document.getElementById('registerForm').style.display='none';
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('userName').innerText=currentUser.name;
+  document.getElementById('refLink').innerText=`${window.location.href}?ref=${currentUser.id}`;
+
+  const levelA = currentUser.referrals.filter(r=>r.level==='A').length;
+  const levelB = currentUser.referrals.filter(r=>r.level==='B').length;
+  document.getElementById('levelA').innerText=levelA;
+  document.getElementById('levelB').innerText=levelB;
+}
+
+function logoutUser() {
+  currentUser=null;
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('loginForm').style.display='block';
+  document.getElementById('formTitle').innerText='Havells Invest – Login';
+}
+</script>
+
+</body>
+</html>
